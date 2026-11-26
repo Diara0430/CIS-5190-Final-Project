@@ -1,0 +1,52 @@
+{
+  "normalization": {
+    "lat_mean": 39.95162582397461,
+    "lat_std": 0.00044129876187071204,
+    "lon_mean": -75.19140625,
+    "lon_std": 0.0006553376442752779
+  },
+  "epochs": 10,
+  "seed": 42,
+  "batch_size": 32,
+  "lr": 0.001,
+  "step_size": 5,
+  "gamma": 0.1,
+  "shuffle": true,
+  "train_photos": 583,
+  "updates_per_epoch": 19,
+  "device": "cpu",
+  "requested_epochs": 10,
+  "best_epoch": 7,
+  "best_overall_mean_m": 45.74080587943948,
+  "train_only_normalization": {
+    "lat_mean": 39.95162582397461,
+    "lat_std": 0.00044129876187071204,
+    "lon_mean": -75.19140625,
+    "lon_std": 0.0006553376442752779
+  },
+  "fixed_train_mean_lat_lon": [
+    39.95161877263198,
+    -75.19140791881075
+  ],
+  "historical_epoch2_mean_m": {
+    "A": 97.24168641792517,
+    "B": 66.8130449344369,
+    "C": 64.25157928814735,
+    "overall": 72.98203340153395
+  },
+  "epoch2_exactly_reproduced_predictions": true,
+  "validation_photos": {
+    "overall": 108,
+    "A": 24,
+    "B": 59,
+    "C": 25
+  },
+  "test_photos_read": 0,
+  "started_from": "ImageNet weights + seeded regression head; historical checkpoint was model-only",
+  "manifest_sha256": {
+    "A_split_manifest.csv": "a5738c6ed441fc8b7e140be777193f5137595e4a4b37a894a692213edaa75e5e",
+    "B_split_manifest.csv": "1e7ff3f7b06d8e9f783a142153b7148de5e593e21512dc1477593d402cef6e43",
+    "C_split_manifest.csv": "718be245785bdce804743b157b99d1c46f27a7b7449554f6aecc0a8936cfe4e5"
+  },
+  "torch_version": "2.15.0"
+}
