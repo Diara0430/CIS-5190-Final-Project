@@ -13,7 +13,7 @@ See [baseline handoff](experiments/abc_baseline/README.md) for weights and valid
 
 ## Retrieval submissions (our own photos only)
 
-These submissions follow the course data policy. The only photos they use are the ones our team took (areas A, B and C, plus the two 2026-12-06 supplements), 2,254–2,255 in total. No other team's dataset is used for training, as a retrieval gallery, or for tuning. The backbones are public pretrained models, which the instructor confirmed on the course forum are permitted. They are used frozen, without fine-tuning.
+These submissions follow the course data policy. The only photos they use are the ones our team took (areas A, B and C, plus the two 2026-12-06 supplements), 2,254–2,255 in total. No other team's dataset is used for training, as a retrieval gallery, or for tuning. The backbones are public pretrained models (DINOv2, MegaLoc), which the instructor confirmed on the course forum are permitted. They are used frozen, without fine-tuning.
 
 **How every submission predicts.** A frozen pretrained network turns each photo into a descriptor vector. Our photos' descriptors and their cleaned GPS labels are stored in `model.pt` as the gallery. For a query photo, the model finds the `KNN_K` most similar gallery photos by cosine similarity. It predicts the softmax(similarity / `KNN_TEMP`)-weighted mean of their GPS: k-nearest-neighbour regression (lectures 11–12), on transferred features (lecture 19). Each folder is self-contained (torch + torchvision only) and is used as-is with `eval_project_a.py`.
 
@@ -21,8 +21,15 @@ These submissions follow the course data policy. The only photos they use are th
 |---|---|---|---|---|---|---|
 | `submit_knn_vitb_ours` | DINOv2 ViT-B/14 | CLS + mean patch token | 3 / 0.02 | 2,255 | 9.780 m | 21 m |
 | `submit_knn_vitb_vlad` | DINOv2 ViT-B/14 | VLAD of patch tokens (3 vocabularies × 16 centres) | 3 / 0.02 | 2,254 | 9.020 m | 18.34 m |
-| `submit_knn_vitl_ours` | DINOv2 ViT-L/14 | CLS + mean patch token | 8 / 0.01 | 2,255 | 9.774 m | **17.6 m** |
+| `submit_knn_vitl_ours` | DINOv2 ViT-L/14 | CLS + mean patch token | 8 / 0.01 | 2,255 | 9.774 m | 17.6 m |
 | `submit_knn_vitl_vlad` | DINOv2 ViT-L/14 | VLAD (3 × 16) + [CLS, mean patch] at equal weight | 8 / 0.01 | 2,254 | 9.587 m | not yet submitted |
+| **`submit_megaloc`** | MegaLoc (DINOv2 ViT-B/14 + optimal-transport aggregation) | MegaLoc 8448-d place descriptor | 5 / 0.05 | 2,254 | 9.099 m | **7.72 m** |
+
+- **`submit_megaloc` (best).** MegaLoc (Berton & Masone, CVPRW 2025, [arXiv 2502.17237](https://arxiv.org/abs/2502.17237)) is a public pretrained model for visual place recognition. It was trained to match the same place across seasons, weather and viewpoints. That targets our main problem: the test photos were taken in September with leaves, ours in November–December.
+  - Used frozen, with 224×224 input, at 77 ms per image.
+  - Its architecture code is copied unchanged from [gmberton/MegaLoc](https://github.com/gmberton/MegaLoc) (MIT license, Copyright (c) 2024 Gabriele Berton, Carlo Masone).
+  - Its weights come from [huggingface.co/gberton/MegaLoc](https://huggingface.co/gberton/MegaLoc).
+  - It cut the leaderboard error from 17.6 m (best DINOv2 version) to 7.72 m.
 
 - **CLS + mean patch token:** the last-block CLS token and the average of the 16×16 patch tokens. Each half is L2-normalized, then they are concatenated.
 - **VLAD** (AnyLoc, Keetha et al. 2023):
@@ -33,8 +40,9 @@ These submissions follow the course data policy. The only photos they use are th
 - **Labels:** EXIF GPS of our photos, denoised per standing point (median over photos taken within 30 s and 6 m). Points inside buildings are moved out using OpenStreetMap building outlines.
 - **Gallery size:** 2,255 photos in the first two builds. One B-area photo (IMG_5785) was listed twice in the manifest; later builds keep it once (2,254).
 
-**Weights are not in git.** `model.pt` is 171–799 MB per folder, above GitHub's 100 MB file limit. Ask the team for the files. They are built from the photos by a local packaging script, which is not in this repository yet. For example:
+**Weights are not in git.** `model.pt` is 171–799 MB per folder (`submit_megaloc`: 473 MB), above GitHub's 100 MB file limit. Ask the team for the files. They are built from the photos by local packaging scripts, which are not in this repository yet. For example:
 
 ```
 python runs/make_knn_submission.py --model vitl14 --out submit_knn_vitl_vlad --k 8 --temp 0.01 --labels fixed --vlad-cent <vocabularies.pt> --vlad-cls-w 1.0
+python runs/make_megaloc_submission.py --out submit_megaloc --size 224 --k 5 --temp 0.05
 ```
