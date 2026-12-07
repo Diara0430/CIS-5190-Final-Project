@@ -1,6 +1,46 @@
 # Image2GPS
 
-## Current Progress
+## Current Progress (2026-12-07)
+
+- **Best leaderboard score: 7.72 m** with [`submit_megaloc`](submit_megaloc). It uses the frozen pretrained MegaLoc place-recognition model plus k-nearest-neighbour regression over our own photos. Details are in the next section.
+- **Dataset:** 2,254 of our own photos with EXIF GPS:
+  - areas A, B and C (manifests in `experiments/abc_baseline/`);
+  - two A-area supplements taken on 2026-12-06 (80 and 930 photos).
+
+  Labels are cleaned per standing point, and points that fall inside buildings are moved out using OpenStreetMap outlines.
+- **Data policy:** the course forbids reusing other teams' or past semesters' datasets. Every submission in this repository uses our photos only. Earlier experiments that used other datasets were dropped and are not included here.
+- **Leaderboard progression (compliant submissions):**
+
+  | Model | Score |
+  |---|---|
+  | DINOv2 ViT-S kNN | 28 m |
+  | ViT-B | 21 m |
+  | ViT-B + VLAD | 18.34 m |
+  | ViT-L | 17.6 m |
+  | **MegaLoc** | **7.72 m** |
+
+- **What did not help** (tested on our held-out photos and the 10 template photos):
+  - fine-tuning on our photos alone: the November–December photos drift away from the September test scenes;
+  - masking trees and sky;
+  - test-time crops;
+  - re-ranking;
+  - PCA whitening;
+  - larger input resolution.
+
+### Repository layout
+
+| Path | Contents |
+|---|---|
+| `submit_*` | Leaderboard submissions (`model.py` + `preprocess.py`, run with `eval_project_a.py`); weights are shared separately |
+| `experiments/abc_baseline/` | Joint A+B+C ResNet-18 baseline and the A/B/C split manifests |
+| `tested baseline/` | Earlier tested ResNet baseline code and weights |
+| `image2gps_v2/` | ResNet-18 regressor in fixed local metric coordinates |
+| `image2gps_v3/` | ResNet-50 regressor pipeline (`train.py`, `model.py`, `preprocess.py`, tests) |
+| `train/` | The course's 10 sample test photos and `metadata.csv` |
+| `data/raw/` | Our photos by area |
+| `eval_project_a.py` | Course evaluator |
+
+### ResNet-18 baseline (first milestone)
 
 - Joint A+B+C training with 583 training photos and 108 validation photos, split by capture location.
 - ResNet-18 with the original normalized-coordinate MSE loss, trained for 10 epochs.
