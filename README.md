@@ -2,7 +2,7 @@
 
 ## Current Progress (2026-12-07)
 
-- **Best leaderboard score: 7.72 m** with [`submit_megaloc`](submit_megaloc). It uses the frozen pretrained MegaLoc place-recognition model plus k-nearest-neighbour regression over our own photos. Details are in the next section.
+- **Best leaderboard score: 6.98 m** (2nd on the class leaderboard) with [`submit_megaloc_tta`](submit_megaloc_tta). It uses the frozen pretrained MegaLoc place-recognition model plus k-nearest-neighbour regression over our own photos, with 5-crop test-time augmentation and a spatial-consensus filter on the neighbours. Details are in the next section.
 - **Dataset:** 2,254 of our own photos with EXIF GPS:
   - areas A, B and C (manifests in `experiments/abc_baseline/`);
   - two A-area supplements taken on 2026-12-06 (80 and 930 photos).
@@ -17,15 +17,18 @@
   | ViT-B | 21 m |
   | ViT-B + VLAD | 18.34 m |
   | ViT-L | 17.6 m |
-  | **MegaLoc** | **7.72 m** |
+  | ViT-L + VLAD | 16.70 m |
+  | MegaLoc | 7.72 m |
+  | **MegaLoc + 5 crops + spatial consensus** | **6.98 m** |
 
 - **What did not help** (tested on our held-out photos and the 10 template photos):
-  - fine-tuning on our photos alone: the November–December photos drift away from the September test scenes;
-  - masking trees and sky;
-  - test-time crops;
-  - re-ranking;
+  - fine-tuning on our photos alone, including fine-tuning only MegaLoc's aggregator: the November–December photos drift away from the September test scenes;
+  - masking trees and sky (before the transformer or only in MegaLoc's aggregation);
+  - horizontal flips;
+  - query expansion, database-side augmentation and a trained projection head;
   - PCA whitening;
   - larger input resolution.
+- **What helped on top of MegaLoc:** averaging the descriptors of 5 crops (test-time augmentation) and keeping only the neighbours near the densest location (spatial consensus): 7.72 → 6.98 m. A full k × T grid confirmed k = 5, T = 0.05.
 
 ### Repository layout
 
@@ -62,14 +65,21 @@ These submissions follow the course data policy. The only photos they use are th
 | `submit_knn_vitb_ours` | DINOv2 ViT-B/14 | CLS + mean patch token | 3 / 0.02 | 2,255 | 9.780 m | 21 m |
 | `submit_knn_vitb_vlad` | DINOv2 ViT-B/14 | VLAD of patch tokens (3 vocabularies × 16 centres) | 3 / 0.02 | 2,254 | 9.020 m | 18.34 m |
 | `submit_knn_vitl_ours` | DINOv2 ViT-L/14 | CLS + mean patch token | 8 / 0.01 | 2,255 | 9.774 m | 17.6 m |
-| `submit_knn_vitl_vlad` | DINOv2 ViT-L/14 | VLAD (3 × 16) + [CLS, mean patch] at equal weight | 8 / 0.01 | 2,254 | 9.587 m | not yet submitted |
-| **`submit_megaloc`** | MegaLoc (DINOv2 ViT-B/14 + optimal-transport aggregation) | MegaLoc 8448-d place descriptor | 5 / 0.05 | 2,254 | 9.099 m | **7.72 m** |
+| `submit_knn_vitl_vlad` | DINOv2 ViT-L/14 | VLAD (3 × 16) + [CLS, mean patch] at equal weight | 8 / 0.01 | 2,254 | 9.587 m | 16.70 m |
+| `submit_megaloc` | MegaLoc (DINOv2 ViT-B/14 + optimal-transport aggregation) | MegaLoc 8448-d place descriptor | 5 / 0.05 | 2,254 | 9.099 m | 7.72 m |
+| **`submit_megaloc_tta`** | MegaLoc | sum of MegaLoc descriptors of the full image and 5 crops; spatial consensus 25 m | 5 / 0.05 | 2,254 | 8.878 m | **6.98 m** |
 
-- **`submit_megaloc` (best).** MegaLoc (Berton & Masone, CVPRW 2025, [arXiv 2502.17237](https://arxiv.org/abs/2502.17237)) is a public pretrained model for visual place recognition. It was trained to match the same place across seasons, weather and viewpoints. That targets our main problem: the test photos were taken in September with leaves, ours in November–December.
+- **`submit_megaloc`.** MegaLoc (Berton & Masone, CVPRW 2025, [arXiv 2502.17237](https://arxiv.org/abs/2502.17237)) is a public pretrained model for visual place recognition. It was trained to match the same place across seasons, weather and viewpoints. That targets our main problem: the test photos were taken in September with leaves, ours in November–December.
   - Used frozen, with 224×224 input, at 77 ms per image.
   - Its architecture code is copied unchanged from [gmberton/MegaLoc](https://github.com/gmberton/MegaLoc) (MIT license, Copyright (c) 2024 Gabriele Berton, Carlo Masone).
   - Its weights come from [huggingface.co/gberton/MegaLoc](https://huggingface.co/gberton/MegaLoc).
-  - It cut the leaderboard error from 17.6 m (best DINOv2 version) to 7.72 m.
+  - It cut the leaderboard error from 16.70 m (best DINOv2 version) to 7.72 m.
+
+- **`submit_megaloc_tta` (best).** Same MegaLoc weights and gallery photos, two changes:
+  - Descriptor: the normalized sum of MegaLoc descriptors of the full image and of 5 crops (192 px, centre and 4 corners, resized to 224), for gallery and query alike.
+  - Neighbours: among the 30 most similar gallery photos, keep those within 25 m of the similarity-weighted densest location, then average the top 5 as before.
+  - kNN weights are computed in float64. In float32 they do not sum to exactly 1, which can move a prediction by about 0.5 m at longitude −75°.
+  - 6 MegaLoc passes per image (561 ms per image on the grader). Leaderboard 7.72 → 6.98 m.
 
 - **CLS + mean patch token:** the last-block CLS token and the average of the 16×16 patch tokens. Each half is L2-normalized, then they are concatenated.
 - **VLAD** (AnyLoc, Keetha et al. 2023):
@@ -80,9 +90,10 @@ These submissions follow the course data policy. The only photos they use are th
 - **Labels:** EXIF GPS of our photos, denoised per standing point (median over photos taken within 30 s and 6 m). Points inside buildings are moved out using OpenStreetMap building outlines.
 - **Gallery size:** 2,255 photos in the first two builds. One B-area photo (IMG_5785) was listed twice in the manifest; later builds keep it once (2,254).
 
-**Weights are not in git.** `model.pt` is 171–799 MB per folder (`submit_megaloc`: 473 MB), above GitHub's 100 MB file limit. Ask the team for the files. They are built from the photos by local packaging scripts, which are not in this repository yet. For example:
+**Weights are not in git.** `model.pt` is 171–799 MB per folder (`submit_megaloc` and `submit_megaloc_tta`: 495 MB), above GitHub's 100 MB file limit. Ask the team for the files. They are built from the photos by local packaging scripts, which are not in this repository yet. For example:
 
 ```
 python runs/make_knn_submission.py --model vitl14 --out submit_knn_vitl_vlad --k 8 --temp 0.01 --labels fixed --vlad-cent <vocabularies.pt> --vlad-cls-w 1.0
 python runs/make_megaloc_submission.py --out submit_megaloc --size 224 --k 5 --temp 0.05
+python runs/make_megaloc_tta_submission.py --out submit_megaloc_tta --k 5 --temp 0.05 --cons 25
 ```
