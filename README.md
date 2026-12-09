@@ -1,5 +1,15 @@
 # Image2GPS
 
+## Data and weights
+
+| What | Where |
+|---|---|
+| Dataset: 2,254 team photos + `metadata.csv` (`file_name`, `Latitude`, `Longitude`, cleaned labels used by the final model) | Hugging Face: [qianyag/image2gps-penn-engineering](https://huggingface.co/datasets/qianyag/image2gps-penn-engineering) |
+| Original photos and team files | Google Drive: [Image2GPS folder](https://drive.google.com/drive/folders/1yjOUhpOEeDQSUgpzgQ131ALs-CLDbvAw) |
+| Final model (`submit_megaloc_tta`: `model.py`, `preprocess.py`, 495 MB `model.pt`) | Google Drive: [submit_megaloc_tta folder](https://drive.google.com/drive/folders/14h2UVvnxOF_zYL0PHWXy0Q7Spefd1cLl) |
+
+To run the final model, put `model.pt` from the Drive folder into [`submit_megaloc_tta/`](submit_megaloc_tta) and run the course evaluator `eval_project_a.py` on it (CPU, 224 × 224 inputs).
+
 ## Current Progress (2026-12-07)
 
 - **Best leaderboard score: 6.98 m** (2nd on the class leaderboard) with [`submit_megaloc_tta`](submit_megaloc_tta). It uses the frozen pretrained MegaLoc place-recognition model plus k-nearest-neighbour regression over our own photos, with 5-crop test-time augmentation and a spatial-consensus filter on the neighbours. Details are in the next section.
@@ -90,7 +100,7 @@ These submissions follow the course data policy. The only photos they use are th
 - **Labels:** EXIF GPS of our photos, denoised per standing point (median over photos taken within 30 s and 6 m). Points inside buildings are moved out using OpenStreetMap building outlines.
 - **Gallery size:** 2,255 photos in the first two builds. One B-area photo (IMG_5785) was listed twice in the manifest; later builds keep it once (2,254).
 
-**Weights are not in git.** `model.pt` is 171–799 MB per folder (`submit_megaloc` and `submit_megaloc_tta`: 495 MB), above GitHub's 100 MB file limit. Ask the team for the files. They are built from the photos by local packaging scripts, which are not in this repository yet. For example:
+**Weights are not in git.** `model.pt` is 171–799 MB per folder (`submit_megaloc` and `submit_megaloc_tta`: 495 MB), above GitHub's 100 MB file limit. The final `submit_megaloc_tta/model.pt` is in the [Google Drive folder](https://drive.google.com/drive/folders/14h2UVvnxOF_zYL0PHWXy0Q7Spefd1cLl) listed under [Data and weights](#data-and-weights); ask the team for the others. They are built from the photos by local packaging scripts, which are not in this repository yet. For example:
 
 ```
 python runs/make_knn_submission.py --model vitl14 --out submit_knn_vitl_vlad --k 8 --temp 0.01 --labels fixed --vlad-cent <vocabularies.pt> --vlad-cls-w 1.0
